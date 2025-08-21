@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RsdOS Web — Starter</title>
+  <style>
+    :root{
+      --bg:#0f1220; --bg2:#151935; --panel:#1d2142; --text:#e8e8f2; --muted:#98a0b3; --accent:#6aa6ff; --accent-2:#8a7dff; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+    }
+    [data-theme="light"]{--bg:#f6f7fb;--bg2:#ffffff;--panel:#eef1f7;--text:#0f1220;--muted:#4b5563;--accent:#2563eb;--accent-2:#7c3aed}
+    html,body{height:100%;}
+    body{margin:0;background:linear-gradient(135deg,var(--bg),var(--bg2));color:var(--text);font-family:IRANSans,Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;overflow:hidden}
+    /* ساده‌سازی تایپوگرافی */
+    h1,h2,h3{margin:0 0 .5rem 0}
+    button,input,textarea,select{font:inherit}
+
+    /* تسک‌بار */
+    .taskbar{position:fixed;inset:auto 0 0 0;height:46px;background:rgba(20,24,48,.85);backdrop-filter:blur(10px);display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid rgba(255,255,255,.06)}
+    [data-theme="light"] .taskbar{background:rgba(255,255,255,.85)}
+    .brand{display:flex;align-items:center;gap:8px;border-radius:12px;padding:6px 10px;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
+    .brand:hover{background:rgba(255,255,255,.06)}
+    .brand .logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:inline-block}
+    .task-items{display:flex;gap:6px;margin-inline-start:8px;flex:1}
+    .task{min-width:120px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px 10px;cursor:pointer}
+    .task.active{outline:2px solid var(--accent)}
+    .tray{display:flex;align-items:center;gap:8px}
+    .chip{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08)}
+
+    /* منوی شروع */
+    .start{position:fixed;left:10px;bottom:58px;width:320px;max-height:70vh;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden}
+    .start-header{padding:14px 14px 8px 14px;border-bottom:1px dashed rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between}
+    .start-search{width:100%;box-sizing:border-box;margin:10px 14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text)}
+    .apps{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;padding:12px 14px 16px 14px;overflow:auto}
+    .app{display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;cursor:pointer}
+    .app:hover{background:rgba(255,255,255,.08)}
+    .app .ico{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:bold}
+    .app span{font-size:13px}
+
+    /* دسکتاپ */
+    .desktop{position:fixed;inset:0 0 46px 0;}
+    .desktop .wallpaper{position:absolute;inset:0;background:
+        radial-gradient(800px 600px at 20% 30%, rgba(106,166,255,.15), transparent 60%),
+        radial-gradient(700px 500px at 80% 70%, rgba(138,125,255,.15), transparent 60%)}
+    .desktop-icons{position:absolute;inset:12px auto auto 12px;display:grid;grid-template-columns:repeat(2, 120px);gap:10px}
+    .dicon{width:120px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px;cursor:pointer;text-align:center}
+
+    /* پنجره‌ها */
+    .win{position:absolute;min-width:320px;min-height:220px;max-width:90vw;max-height:80vh;background:var(--bg2);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+    .title{user-select:none;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg, rgba(255,255,255,.06), transparent);padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:move}
+    .title .dot{width:10px;height:10px;border-radius:50%}
+    .title .dot.red{background:var(--err)}
+    .title .dot.yellow{background:var(--warn)}
+    .title .dot.green{background:var(--ok)}
+    .title .name{flex:1;font-weight:600}
+    .title .actions{display:flex;gap:6px}
+    .btn{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,.12)}
+    .content{flex:1;overflow:auto;padding:12px}
+    .resizer{position:absolute;inset:auto 0 0 auto;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg, transparent 50%, rgba(255,255,255,.35))}
+    .hidden{display:none}
+    .status{font-size:12px;color:var(--muted)}
+
+    /* عناصر داخلی اپ‌ها */
+    .field{display:flex;gap:8px;align-items:center;margin:8px 0}
+    .input{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text)}
+    .list{display:grid;gap:8px}
+    .item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:1px 6px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <div class="desktop" id="desktop">
+    <div class="wallpaper"></div>
+    <div class="desktop-icons">
+      <div class="dicon" onclick="openApp('files')">📁<div>فایل‌ها</div></div>
+      <br>
+      <div class="dicon" onclick="openApp('notes')">📝<div>یادداشت</div></div>
+      <br>
+      <div class="dicon" onclick="openApp('terminal')">>_<div>ترمینال</div></div>
+      <br>
+      <div class="dicon" onclick="openApp('settings')">⚙️<div>تنظیمات</div></div>
+    </div>
+  </div>
+
+  <!-- Start Menu -->
+  <div class="start" id="start">
+    <div class="start-header">
+      <strong>شروع سریع</strong>
+      <span class="status">RsdOS Web</span>
+    </div>
+    <input id="appSearch" class="start-search" placeholder="جستجوی برنامه… (مثلاً یادداشت)" />
+    <div class="apps" id="appsGrid"></div>
+  </div>
+
+  <!-- Taskbar -->
+  <div class="taskbar">
+    <div class="brand" id="startBtn" title="منوی شروع">
+      <span class="logo"></span>
+      <strong>RasangOS</strong>
+    </div>
+    <div class="task-items" id="tasks"></div>
+    <div class="tray">
+      <span class="chip" id="net">آنلاین</span>
+      <span class="chip" id="battery">🔋—</span>
+      <span class="chip" id="clock">--:--</span>
+    </div>
+  </div>
+
+  <script>
+  // ====== هسته ساده مدیریت پنجره‌ها ======
+  const z = { top: 10 };
+  const state = { theme: localStorage.getItem('theme') || 'dark', windows: {}, tasks: {}, minimized: new Set() };
+  if(state.theme==='light') document.documentElement.setAttribute('data-theme','light');
+
+  const APPS = {
+    notes: { name: 'یادداشت', icon: '📝', launch: mountNotes },
+    files: { name: 'فایل‌ها', icon: '📁', launch: mountFiles },
+    terminal: { name: 'ترمینال', icon: '>_', launch: mountTerminal },
+    settings: { name: 'تنظیمات', icon: '⚙️', launch: mountSettings },
+  };
+
+  // ساخت گرید برنامه‌ها در منوی شروع
+  const appsGrid = document.getElementById('appsGrid');
+  for (const [id, a] of Object.entries(APPS)) {
+    const el = document.createElement('div');
+    el.className = 'app';
+    el.innerHTML = `<div class="ico">${a.icon}</div><span>${a.name}</span>`;
+    el.onclick = ()=>{ toggleStart(false); openApp(id); };
+    appsGrid.appendChild(el);
+  }
+  document.getElementById('appSearch').addEventListener('input', e=>{
+    const q = e.target.value.trim();
+    for (const [id, a] of Object.entries(APPS)){
+      const card = appsGrid.children[Object.keys(APPS).indexOf(id)];
+      card.style.display = (a.name.includes(q) || id.includes(q)) ? '' : 'none';
+    }
+  });
+
+  function openApp(id){
+    const app = APPS[id];
+    if(!app) return;
+    const existing = state.windows[id];
+    if(existing){ focusWin(existing); return; }
+    const win = createWindow(app.name, id);
+    state.windows[id] = win;
+    app.launch(win.querySelector('.content'));
+    addTask(id, app.name);
+  }
+
+  function createWindow(title, id){
+    const win = document.createElement('div');
+    win.className = 'win';
+    win.style.left = (40 + Object.keys(state.windows).length*24) + 'px';
+    win.style.top = (40 + Object.keys(state.windows).length*16) + 'px';
+    win.style.zIndex = ++z.top;
+    win.dataset.appId = id;
+    win.innerHTML = `
+      <div class="title">
+        <span class="dot red" title="بستن"></span>
+        <span class="dot yellow" title="کمینه"></span>
+        <span class="dot green" title="بزرگ‌نمایی"></span>
+        <span class="name">${title}</span>
+        <div class="actions">
+          <button class="btn" data-act="max">⤢</button>
+          <button class="btn" data-act="min">_</button>
+          <button class="btn" data-act="close">✕</button>
+        </div>
+      </div>
+      <div class="content"></div>
+      <div class="resizer"></div>`;
+    document.body.appendChild(win);
+
+    // کشیدن پنجره
+    const bar = win.querySelector('.title');
+    let offX=0, offY=0, dragging=false;
+    bar.addEventListener('mousedown', e=>{ if(e.target.closest('.actions')) return; dragging=true; offX=e.clientX - win.offsetLeft; offY=e.clientY - win.offsetTop; focusWin(win); });
+    window.addEventListener('mousemove', e=>{ if(!dragging) return; win.style.left = (e.clientX - offX) + 'px'; win.style.top = (e.clientY - offY) + 'px'; });
+    window.addEventListener('mouseup', ()=> dragging=false);
+    bar.addEventListener('dblclick', ()=> toggleMax(win));
+
+    // تغییر اندازه
+    const rs = win.querySelector('.resizer');
+    let rsDown=false, sx=0, sy=0, sw=0, sh=0;
+    rs.addEventListener('mousedown', e=>{ rsDown=true; sx=e.clientX; sy=e.clientY; sw=win.offsetWidth; sh=win.offsetHeight; focusWin(win); });
+    window.addEventListener('mousemove', e=>{ if(!rsDown) return; win.style.width = (sw + (e.clientX - sx)) + 'px'; win.style.height = (sh + (e.clientY - sy)) + 'px'; });
+    window.addEventListener('mouseup', ()=> rsDown=false);
+
+    // دکمه‌ها
+    win.querySelector('[data-act="close"]').onclick = ()=> closeWin(win);
+    win.querySelector('[data-act="min"]').onclick = ()=> minimizeWin(win);
+    win.querySelector('[data-act="max"]').onclick = ()=> toggleMax(win);
+
+    win.addEventListener('mousedown', ()=> focusWin(win));
+    return win;
+  }
+
+  function focusWin(win){ win.style.zIndex = ++z.top; setActiveTask(win.dataset.appId); }
+  function toggleMax(win){ if(win.dataset.max=='1'){ win.style.inset=''; win.style.left='60px'; win.style.top='60px'; win.style.width=''; win.style.height=''; win.dataset.max='0'; } else { win.style.left='0'; win.style.top='0'; win.style.width='100vw'; win.style.height='calc(100vh - 46px)'; win.dataset.max='1'; } }
+  function closeWin(win){ const id = win.dataset.appId; delete state.windows[id]; removeTask(id); win.remove(); }
+  function minimizeWin(win){ state.minimized.add(win.dataset.appId); win.classList.add('hidden'); setActiveTask(null); }
+
+  // ====== تسک‌بار ======
+  const tasks = document.getElementById('tasks');
+  function addTask(id, name){
+    const t = document.createElement('div'); t.className='task'; t.dataset.id=id; t.innerText=name; t.onclick=()=>{
+      const w = state.windows[id];
+      if(!w) return;
+      if(state.minimized.has(id)){ state.minimized.delete(id); w.classList.remove('hidden'); }
+      focusWin(w);
+    };
+    tasks.appendChild(t); state.tasks[id]=t; setActiveTask(id);
+  }
+  function removeTask(id){ const t=state.tasks[id]; if(t){ t.remove(); delete state.tasks[id]; } }
+  function setActiveTask(id){ for(const el of tasks.children){ el.classList.toggle('active', el.dataset.id===id); } }
+
+  // ====== منوی شروع ======
+  const start = document.getElementById('start');
+  const startBtn = document.getElementById('startBtn');
+  function toggleStart(force){ start.style.display = (force===false)?'none':(start.style.display==='flex'?'none':'flex'); start.style.display = start.style.display || 'flex'; start.style.display==='flex' && start.focus(); }
+  startBtn.onclick = ()=> toggleStart();
+  document.addEventListener('keydown', e=>{ if(e.key==='Meta'||(e.ctrlKey&&e.key==='Escape')) toggleStart(); });
+  document.addEventListener('click', e=>{ if(!start.contains(e.target) && !startBtn.contains(e.target)) start.style.display='none'; });
+
+  // ====== ساعت، شبکه، باتری ======
+  const clock = document.getElementById('clock');
+  setInterval(()=>{ const d=new Date(); clock.textContent = d.toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'}); },1000);
+  const net = document.getElementById('net');
+  function netUpdate(){ net.textContent = navigator.onLine? 'آنلاین' : 'آفلاین'; }
+  window.addEventListener('online', netUpdate); window.addEventListener('offline', netUpdate); netUpdate();
+  const bat = document.getElementById('battery');
+  if(navigator.getBattery){ navigator.getBattery().then(b=>{ const f=()=>{ bat.textContent = `🔋${Math.round(b.level*100)}%${b.charging?'⚡':''}`; }; f(); b.addEventListener('levelchange',f); b.addEventListener('chargingchange',f); }); }
+
+  // ====== اپ‌ها ======
+  function mountNotes(root){
+    root.innerHTML = `
+      <h3>یادداشت‌ها</h3>
+      <div class="status">ذخیره خودکار در مرورگر (LocalStorage)</div>
+      <div class="field"><input id="noteTitle" class="input" placeholder="عنوان…"/></div>
+      <div class="field"><textarea id="noteBody" class="input" style="min-height:180px" placeholder="متن یادداشت…"></textarea></div>
+      <div class="field"><button class="btn" id="saveNote">ذخیره</button><span class="status" id="noteStatus"></span></div>
+      <div class="list" id="notesList"></div>
+    `;
+    const list = JSON.parse(localStorage.getItem('ras_notes')||'[]');
+    const title = root.querySelector('#noteTitle');
+    const body = root.querySelector('#noteBody');
+    const status = root.querySelector('#noteStatus');
+    const listEl = root.querySelector('#notesList');
+    function render(){ listEl.innerHTML=''; list.forEach((n,i)=>{ const it=document.createElement('div'); it.className='item'; it.innerHTML=`<div>${n.title||'بدون عنوان'}<div class='status'>${new Date(n.ts).toLocaleString('fa-IR')}</div></div><div><button class='btn' data-i='${i}' data-act='load'>باز کردن</button> <button class='btn' data-i='${i}' data-act='del'>حذف</button></div>`; listEl.appendChild(it); }); }
+    render();
+    root.querySelector('#saveNote').onclick=()=>{ list.unshift({title:title.value, body:body.value, ts:Date.now()}); localStorage.setItem('ras_notes', JSON.stringify(list)); status.textContent='ذخیره شد ✅'; render(); setTimeout(()=>status.textContent='',1200); }
+    listEl.addEventListener('click', e=>{ const i = e.target.dataset.i; if(i==null) return; if(e.target.dataset.act==='load'){ title.value=list[i].title; body.value=list[i].body; } else if(e.target.dataset.act==='del'){ list.splice(i,1); localStorage.setItem('ras_notes', JSON.stringify(list)); render(); } });
+  }
+
+  // File System via OPFS (fallback به IndexedDB ساده با localStorage)
+  async function opfs(){
+    if(!('storage' in navigator) || !navigator.storage.getDirectory) return null;
+    try{ return await navigator.storage.getDirectory(); }catch(e){ return null; }
+  }
+  async function mountFiles(root){
+    root.innerHTML = `
+      <h3>فایل‌ها</h3>
+      <div class="status">ذخیره محلی در مرورگر (OPFS). اگر پشتیبانی نشد، از LocalStorage استفاده می‌شود.</div>
+      <div class="field">
+        <input id="fname" class="input" placeholder="نام فایل (مثلاً note.txt)"/>
+        <button class="btn" id="mk">ایجاد/بازنویسی</button>
+        <button class="btn" id="dl">دانلود</button>
+        <input type="file" id="up" class="hidden" />
+        <button class="btn" id="ul">آپلود</button>
+      </div>
+      <textarea id="fbody" class="input" style="min-height:200px" placeholder="محتوای فایل…"></textarea>
+      <h4>فایل‌های شما</h4>
+      <div class="list" id="fl"></div>
+    `;
+    const dir = await opfs();
+    const isOPFS = !!dir;
+    const fname = root.querySelector('#fname');
+    const fbody = root.querySelector('#fbody');
+    const listEl = root.querySelector('#fl');
+
+    async function list(){
+      listEl.innerHTML='';
+      if(isOPFS){
+        for await(const [name, handle] of dir.entries()){
+          if(handle.kind==='file') addRow(name);
+        }
+      } else {
+        Object.keys(localStorage).filter(k=>k.startsWith('fs:')).forEach(k=> addRow(k.slice(3)) );
+      }
+    }
+    function addRow(name){ const it=document.createElement('div'); it.className='item'; it.innerHTML=`<span>${name}</span><span><button class='btn' data-n='${name}' data-act='open'>باز کردن</button> <button class='btn' data-n='${name}' data-act='rm'>حذف</button></span>`; listEl.appendChild(it); }
+
+    root.querySelector('#mk').onclick = async ()=>{
+      const n = fname.value.trim(); if(!n) return;
+      if(isOPFS){ const fh = await dir.getFileHandle(n, {create:true}); const w = await fh.createWritable(); await w.write(new Blob([fbody.value])); await w.close(); }
+      else { localStorage.setItem('fs:'+n, fbody.value); }
+      list();
+    };
+    listEl.addEventListener('click', async e=>{
+      const n = e.target.dataset.n; if(!n) return;
+      if(e.target.dataset.act==='open'){
+        if(isOPFS){ const fh = await dir.getFileHandle(n); const f = await fh.getFile(); fbody.value = await f.text(); fname.value=n; }
+        else { fbody.value = localStorage.getItem('fs:'+n)||''; fname.value=n; }
+      } else if(e.target.dataset.act==='rm'){
+        if(isOPFS){ await dir.removeEntry(n); }
+        else { localStorage.removeItem('fs:'+n); }
+        list();
+      }
+    });
+
+    // دانلود
+    root.querySelector('#dl').onclick = ()=>{
+      const n=fname.value||'file.txt'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([fbody.value])); a.download=n; a.click();
+    };
+    // آپلود
+    const up = root.querySelector('#up');
+    root.querySelector('#ul').onclick = ()=> up.click();
+    up.onchange = async ()=>{
+      const file = up.files[0]; if(!file) return;
+      const n = file.name;
+      const txt = await file.text();
+      if(isOPFS){ const fh = await dir.getFileHandle(n, {create:true}); const w = await fh.createWritable(); await w.write(new Blob([txt])); await w.close(); }
+      else { localStorage.setItem('fs:'+n, txt); }
+      list();
+    };
+
+    list();
+  }
+
+  function mountTerminal(root){
+    root.innerHTML = `
+      <div class="status">دستورات نمونه: <span class="kbd">help</span>، <span class="kbd">echo</span>، <span class="kbd">date</span>، <span class="kbd">ls</span>، <span class="kbd">clear</span></div>
+      <pre id="term" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;min-height:200px;white-space:pre-wrap"></pre>
+      <div class="field"><span class="kbd">$</span><input id="cmd" class="input" placeholder="دستور…"/></div>
+    `;
+    const out = root.querySelector('#term');
+    const cmd = root.querySelector('#cmd');
+    function println(t=''){ out.textContent += (t+'\n'); out.scrollTop = out.scrollHeight; }
+    println('RasangOS Terminal — fake shell');
+    println('type "help" to see commands');
+
+    cmd.addEventListener('keydown', async e=>{
+      if(e.key==='Enter'){
+        const c = cmd.value.trim(); cmd.value='';
+        println('$ '+c);
+        if(!c) return;
+        if(c==='help') println('help, echo <txt>, date, ls, clear');
+        else if(c.startsWith('echo ')) println(c.slice(5));
+        else if(c==='date') println(new Date().toString());
+        else if(c==='clear') out.textContent='';
+        else if(c==='ls'){
+          if(('storage' in navigator) && navigator.storage.getDirectory){
+            const dir = await navigator.storage.getDirectory();
+            let names=[]; for await(const [name, h] of dir.entries()){ if(h.kind==='file') names.push(name); }
+            println(names.join('  ') || '(no files)');
+          } else {
+            const names = Object.keys(localStorage).filter(k=>k.startsWith('fs:')).map(k=>k.slice(3));
+            println(names.join('  ') || '(no files)');
+          }
+        }
+        else println('unknown command');
+      }
+    });
+  }
+
+  function mountSettings(root){
+    root.innerHTML = `
+      <h3>تنظیمات</h3>
+      <div class="item"><span>تم روشن/تاریک</span><button class="btn" id="themeBtn">تغییر تم</button></div>
+      <div class="item"><span>میانبرها</span><span class="status">Win یا Ctrl+Esc = منوی شروع</span></div>
+      <div class="item"><span>درباره</span><span class="status">RsdOS Web (نسخه نمونه) — بدون بک‌اند، قابل اجرا روی GitHub Pages</span></div>
+    `;
+    root.querySelector('#themeBtn').onclick = ()=>{
+      const isLight = document.documentElement.getAttribute('data-theme')==='light';
+      document.documentElement.setAttribute('data-theme', isLight? 'dark':'light');
+      localStorage.setItem('theme', isLight? 'dark':'light');
+    };
+  }
+
+  // ====== راه‌اندازی اولیه ======
+  function boot(){ openApp('notes'); }
+  boot();
+  </script>
+</body>
+</html>
